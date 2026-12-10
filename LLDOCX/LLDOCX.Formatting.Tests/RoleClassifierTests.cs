@@ -159,4 +159,16 @@ public class RoleClassifierTests
         Assert.AreEqual(FormatRole.Body, One(P("")));
         Assert.AreEqual(FormatRole.Body, One(P(null)));
     }
+
+    [TestMethod]
+    public void Non_breaking_spaces_separate_words_for_the_three_letter_rule()
+    {
+        Assert.AreEqual(FormatRole.Body, One(P("A\u00A0B\u00A0C")));
+    }
+
+    [TestMethod]
+    public void Non_breaking_spaces_count_toward_the_word_limit()
+    {
+        Assert.AreEqual(FormatRole.Body, One(P("ONE\u00A0TWO\u00A0THREE\u00A0FOUR\u00A0FIVE\u00A0SIX\u00A0SEVEN\u00A0EIGHT\u00A0NINE\u00A0TEN\u00A0ELEVEN\u00A0TWELVE\u00A0THIRTEEN")));
+    }
 }

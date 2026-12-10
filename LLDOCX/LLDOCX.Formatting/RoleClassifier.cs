@@ -37,7 +37,7 @@ namespace LLDOCX.Formatting
         const int MaxTitleWords = 20;
         const int MaxHeadingWords = 12;
         static readonly Regex PatentNumber = new Regex(@"^\[\d{3,5}\]$");
-        static readonly char[] Whitespace = { ' ', '\t', ' ', '\r', '\n', '\v', '\f' };
+        static readonly char[] Whitespace = { ' ', '\t', '\u00A0', '\r', '\n', '\v', '\f' };
 
         public static List<FormatRole?> Classify(IList<ParagraphFacts> paragraphs, bool detectUnstyledHeadings)
         {
@@ -97,7 +97,7 @@ namespace LLDOCX.Formatting
                 int words = text.Split(Whitespace, StringSplitOptions.RemoveEmptyEntries).Length;
                 bool caps = p.AllCapsFormatting || IsAllCaps(text);
                 // 9. Title cue
-                if (isFirstNonEmpty && p.Centered && words <= MaxTitleWords && !text.EndsWith(".") && (p.AllBold || caps))
+                if (isFirstNonEmpty && p.Centered && words <= MaxTitleWords && !text.EndsWith(".", StringComparison.Ordinal) && (p.AllBold || caps))
                     return FormatRole.Title;
                 bool headingShape = words <= MaxHeadingWords && !EndsWithAny(text, ".,;") && HasWordOfThreeLetters(text);
                 // 10. All-caps heading cue
