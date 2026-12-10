@@ -63,14 +63,15 @@ namespace LLDOCX.Formatter
         public static string CheckDocument(Word.Application app, out Word.Document doc)
         {
             doc = null;
+            const string protectedMessage = "This document is in Protected View. Click Enable Editing, then try again.";
+            try { if (app.ActiveProtectedViewWindow != null) return protectedMessage; }
+            catch (COMException) { }
             try { doc = app.ActiveDocument; }
             catch (COMException)
             {
                 bool protectedView = false;
                 try { protectedView = app.ProtectedViewWindows.Count > 0; } catch (COMException) { }
-                return protectedView
-                    ? "This document is in Protected View. Click Enable Editing, then try again."
-                    : "Open a document first.";
+                return protectedView ? protectedMessage : "Open a document first.";
             }
             if (doc.ReadOnly) return "This document is read-only. Save a copy, then try again.";
             if (doc.ProtectionType != Word.WdProtectionType.wdNoProtection)

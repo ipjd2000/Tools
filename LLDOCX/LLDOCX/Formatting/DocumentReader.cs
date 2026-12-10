@@ -88,15 +88,20 @@ namespace LLDOCX.Formatter
                 var area = new ExistingArea { Kind = kind, Text = "" };
                 foreach (Word.Section section in doc.Sections)
                 {
-                    var hf = Area(section, kind);
-                    if (!hf.Exists || (section.Index > 1 && hf.LinkToPrevious)) continue;
-                    var r = hf.Range;
-                    var candidate = new ExistingArea
+                    ExistingArea candidate;
+                    try
                     {
-                        Kind = kind,
-                        Text = Clean(r.Text).Trim(),
-                        HasPicture = r.InlineShapes.Count > 0 || r.ShapeRange.Count > 0,
-                    };
+                        var hf = Area(section, kind);
+                        if (!hf.Exists || (section.Index > 1 && hf.LinkToPrevious)) continue;
+                        var r = hf.Range;
+                        candidate = new ExistingArea
+                        {
+                            Kind = kind,
+                            Text = Clean(r.Text).Trim(),
+                            HasPicture = r.InlineShapes.Count > 0 || r.ShapeRange.Count > 0,
+                        };
+                    }
+                    catch (System.Runtime.InteropServices.COMException) { continue; }
                     if (!candidate.IsEmpty) { area = candidate; break; }
                 }
                 areas.Add(area);

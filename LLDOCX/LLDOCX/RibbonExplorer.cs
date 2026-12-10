@@ -83,21 +83,34 @@ namespace LLDOCX
 
         public bool GetFormatEnabled(Office.IRibbonControl control)
         {
-            try { return Globals.ThisAddIn.Application.Documents.Count > 0; }
+            var app = Globals.ThisAddIn.Application;
+            try { if (app.Documents.Count > 0) return true; }
+            catch (COMException) { }
+            try { return app.ActiveProtectedViewWindow != null; }
             catch (COMException) { return false; }
         }
 
         public string GetFormatMenuContent(Office.IRibbonControl control)
         {
-            var formats = LLDOCX.Formatter.FormatPaths.CreateStore().LoadAll().Formats;
-            var xml = new StringBuilder("<menu xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\">");
-            int n = 0;
-            AppendGroup(xml, "sepOrg", "Organization formats", formats.Where(f => f.Source == FormatSource.Organization), ref n);
-            AppendGroup(xml, "sepMine", "My formats", formats.Where(f => f.Source == FormatSource.Personal), ref n);
-            xml.Append("<menuSeparator id=\"sepManage\"/>");
-            xml.Append("<button id=\"btnManageFormats\" label=\"Manage formats…\" onAction=\"OnManageFormats\"/>");
-            xml.Append("</menu>");
-            return xml.ToString();
+            const string open = "<menu xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\">";
+            const string manage = "<menuSeparator id=\"sepManage\"/>"
+                + "<button id=\"btnManageFormats\" label=\"Manage formats…\" onAction=\"OnManageFormats\"/>";
+            try
+            {
+                var formats = LLDOCX.Formatter.FormatPaths.CreateStore().LoadAll().Formats;
+                var xml = new StringBuilder(open);
+                int n = 0;
+                AppendGroup(xml, "sepOrg", "Organization formats", formats.Where(f => f.Source == FormatSource.Organization), ref n);
+                AppendGroup(xml, "sepMine", "My formats", formats.Where(f => f.Source == FormatSource.Personal), ref n);
+                xml.Append(manage);
+                xml.Append("</menu>");
+                return xml.ToString();
+            }
+            catch (Exception)
+            {
+                return open + "<button id=\"btnFormatsError\" label=\"Formats couldn't be loaded\" enabled=\"false\"/>"
+                    + manage + "</menu>";
+            }
         }
 
         static void AppendGroup(StringBuilder xml, string id, string title, IEnumerable<DocumentFormat> formats, ref int n)
@@ -110,8 +123,10 @@ namespace LLDOCX
                 xml.Append("<button id=\"fmt").Append(n++).Append("\" tag=\"").Append(SecurityElement.Escape(f.Id))
                    .Append("\" label=\"").Append(SecurityElement.Escape(f.Name))
                    .Append("\" screentip=\"").Append(SecurityElement.Escape(f.Name))
-                   .Append("\" supertip=\"").Append(SecurityElement.Escape(f.Description ?? ""))
-                   .Append("\" onAction=\"OnApplyFormat\"/>");
+                   .Append("\"");
+                if (!string.IsNullOrEmpty(f.Description))
+                    xml.Append(" supertip=\"").Append(SecurityElement.Escape(f.Description)).Append("\"");
+                xml.Append(" onAction=\"OnApplyFormat\"/>");
             }
         }
 
