@@ -188,6 +188,10 @@
     <Compile Include="Formatting\CharacterPreserver.cs" />
     <Compile Include="Formatting\FormatApplier.cs" />
     <Compile Include="Formatting\FormatController.cs" />
+    <Compile Include="Formatting\PageApplier.cs" />
+    <Compile Include="Formatting\ApplyOptionsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Helpers\DocumentHeadingData.cs" />
     <Compile Include="Helpers\WordDocumentHelper.cs" />
     <Compile Include="LLDocxConstant.cs" />
