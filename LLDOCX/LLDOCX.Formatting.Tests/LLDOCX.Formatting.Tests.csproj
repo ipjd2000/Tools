@@ -13,4 +13,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LLDOCX.Formatting\LLDOCX.Formatting.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\LLDOCX\Formats\*.json" Link="OrgFormats\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
