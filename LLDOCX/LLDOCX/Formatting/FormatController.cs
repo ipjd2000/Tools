@@ -72,13 +72,14 @@ namespace LLDOCX.Formatter
             NoteSkippedContent(doc, summary);
             bool trackWas = doc.TrackRevisions;
             bool screenWas = _app.ScreenUpdating;
-            bool recording = false;
+            bool recording = false, started = false;
             try
             {
                 _app.ScreenUpdating = false;
                 if (trackWas && !answers.TrackFormatting) doc.TrackRevisions = false;
                 _app.UndoRecord.StartCustomRecord("LL-Docx: Apply format");
                 recording = true;
+                started = true;
 
                 PageApplier.ApplyPage(doc, format.Page, summary);
                 FormatApplier.ApplyText(doc, format, styles, paragraphs, roles, summary,
@@ -91,7 +92,16 @@ namespace LLDOCX.Formatter
             }
             catch (Exception ex)
             {
-                if (recording) _app.UndoRecord.EndCustomRecord();
+                if (!started)
+                {
+                    Show("Formatting failed: " + ex.Message + Environment.NewLine + Environment.NewLine + "Nothing was changed.",
+                         MessageBoxIcon.Error);
+                    return;
+                }
+                if (recording)
+                {
+                    try { _app.UndoRecord.EndCustomRecord(); } catch (Exception) { }
+                }
                 string undoError = UndoApply(doc);
                 Show("Formatting failed: " + ex.Message + Environment.NewLine + Environment.NewLine +
                      (undoError == null
@@ -102,16 +112,16 @@ namespace LLDOCX.Formatter
             }
             finally
             {
-                doc.TrackRevisions = trackWas;
-                _app.ScreenUpdating = screenWas;
+                try { doc.TrackRevisions = trackWas; } catch (Exception) { }
+                try { _app.ScreenUpdating = screenWas; } catch (Exception) { }
                 SetStatus("");
             }
             Show(summary.ToText(), MessageBoxIcon.Information);
         }
 
         /// <summary>
-        /// Undoes the "LL-Docx: Apply format" record. It is called only after StartCustomRecord, and ApplyPage
-        /// changes the document first, so the top undo entry is Apply's.
+        /// Undoes the "LL-Docx: Apply format" record. Call it only after StartCustomRecord has returned
+        /// (otherwise the top undo entry could be the user's own edit); the record is then the top entry.
         /// </summary>
         static string UndoApply(Word.Document doc)
         {
@@ -123,6 +133,11 @@ namespace LLDOCX.Formatter
         {
             var ps = doc.Sections[1].PageSetup;
             double width = ps.PageWidth, height = ps.PageHeight;
+            if (page.Paper == null && page.Orientation != null)
+            {
+                bool nowLandscape = ps.Orientation == Word.WdOrientation.wdOrientLandscape;
+                if (nowLandscape != (page.Orientation == PageOrientation.Landscape)) { double t = width; width = height; height = t; }
+            }
             if (page.Paper != null)
             {
                 PaperSizes.Portrait(page.Paper.Value, out width, out height);

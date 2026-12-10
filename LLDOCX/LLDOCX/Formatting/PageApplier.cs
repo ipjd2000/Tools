@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.InteropServices;
 using LLDOCX.Formatting;
 using Word = Microsoft.Office.Interop.Word;
 
@@ -78,7 +79,14 @@ namespace LLDOCX.Formatter
                 if (page.GetArea(kind).Mode != AreaMode.Replace) continue;
                 if (!ApplyPlanner.ShouldReplace(format, kind, existing, answers))
                 {
-                    summary.AreaNotes.Add(ApplyPlanner.AreaName(kind) + " kept.");
+                    bool hadPage = false;
+                    foreach (var s in Slots)
+                    {
+                        string text = HeaderText.SlotText(page, kind, s);
+                        if (text != null && text.IndexOf("{page}", StringComparison.OrdinalIgnoreCase) >= 0) hadPage = true;
+                    }
+                    summary.AreaNotes.Add(ApplyPlanner.AreaName(kind) +
+                        (hadPage ? " kept; the format's page number was not added." : " kept."));
                     continue;
                 }
                 var slots = new string[3];
@@ -91,7 +99,7 @@ namespace LLDOCX.Formatter
                     var hf = DocumentReader.Area(section, kind);
                     if (section.Index > 1 && hf.LinkToPrevious) continue;
                     Write(doc, section, hf, slots, body, answers);
-                    if (!firstPageArea && section.PageSetup.OddAndEvenPagesHeaderFooter == WordTrue)
+                    if (!firstPageArea && section.PageSetup.OddAndEvenPagesHeaderFooter != WordFalse)
                     {
                         var even = kind == AreaKind.Header
                             ? section.Headers[Word.WdHeaderFooterIndex.wdHeaderFooterEvenPages]
@@ -109,7 +117,8 @@ namespace LLDOCX.Formatter
             var all = hf.Range;
             for (int i = all.ShapeRange.Count; i >= 1; i--)
             {
-                all.ShapeRange[i].Delete();
+                try { all.ShapeRange[i].Delete(); }
+                catch (COMException) { }
             }
             all.Text = "";
 
