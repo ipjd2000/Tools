@@ -9,9 +9,11 @@ namespace LLDOCX.Formatter
 {
     static class FormatApplier
     {
+        const int Undefined = 9999999; // wdUndefined
+
         sealed class StyleLook
         {
-            public string FontName; public float Size; public Word.WdColor Color; public int Bold, Italic, AllCaps;
+            public string FontName; public float Size; public Word.WdColor Color; public int Bold, Italic, AllCaps, KeepWithNext;
             public Word.WdParagraphAlignment Alignment; public Word.WdLineSpacing LineRule; public float LineSpacing;
             public float SpaceBefore, SpaceAfter, LeftIndent, RightIndent, FirstLineIndent;
         }
@@ -46,7 +48,7 @@ namespace LLDOCX.Formatter
             }
 
             // 3. Paragraphs.
-            var preserver = new CharacterPreserver();
+            var preserver = new CharacterPreserver(DocumentHasProtectedFonts(doc));
             var numberingStylesDone = new HashSet<string>();
             for (int i = 0; i < paragraphs.Count; i++)
             {
@@ -86,6 +88,22 @@ namespace LLDOCX.Formatter
                 summary.Count(role);
             }
             if (progress != null) progress(paragraphs.Count, paragraphs.Count);
+        }
+
+        static bool DocumentHasProtectedFonts(Word.Document doc)
+        {
+            try { if (CharacterPreserver.HasProtectedFont(doc.Content)) return true; }
+            catch (System.Runtime.InteropServices.COMException) { }
+            foreach (var story in new[] { Word.WdStoryType.wdFootnotesStory, Word.WdStoryType.wdEndnotesStory })
+            {
+                try
+                {
+                    var r = doc.StoryRanges[story];
+                    if (r != null && CharacterPreserver.HasProtectedFont(r)) return true;
+                }
+                catch (System.Runtime.InteropServices.COMException) { } // story does not exist
+            }
+            return false;
         }
 
         static IEnumerable<Word.Style> TargetStyles(FormatRole role, WordStyles styles)
@@ -129,6 +147,7 @@ namespace LLDOCX.Formatter
                     Alignment = pf.Alignment, LineRule = pf.LineSpacingRule, LineSpacing = pf.LineSpacing,
                     SpaceBefore = pf.SpaceBefore, SpaceAfter = pf.SpaceAfter,
                     LeftIndent = pf.LeftIndent, RightIndent = pf.RightIndent, FirstLineIndent = pf.FirstLineIndent,
+                    KeepWithNext = pf.KeepWithNext,
                 }));
             }
             return looks;
@@ -152,6 +171,7 @@ namespace LLDOCX.Formatter
             if (pf.LeftIndent != look.LeftIndent) pf.LeftIndent = look.LeftIndent;
             if (pf.RightIndent != look.RightIndent) pf.RightIndent = look.RightIndent;
             if (pf.FirstLineIndent != look.FirstLineIndent) pf.FirstLineIndent = look.FirstLineIndent;
+            if (look.KeepWithNext != Undefined && pf.KeepWithNext != look.KeepWithNext) pf.KeepWithNext = look.KeepWithNext;
         }
 
         static void ReportMissingFonts(DocumentFormat format, ApplySummary summary)

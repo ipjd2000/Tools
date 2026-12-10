@@ -53,12 +53,20 @@ namespace LLDOCX.Formatter
         {
             _spans.Clear();
             var whole = Read(paragraphRange);
+            // Several fonts: only a protected font among them matters, so check cheaply before any word scan.
+            if (whole.ProtectedFont == "" && !HasProtectedFont(paragraphRange)) whole.ProtectedFont = null;
             // Bold or italics covering a whole Title/Heading paragraph follow the role, so they are never recorded.
+            // Only a uniform (-1) value is dropped; a mixed value is not.
             _dropBold = wholeParagraphBoldItalicFollowsRole && whole.Bold == WordTrue;
             _dropItalic = wholeParagraphBoldItalicFollowsRole && whole.Italic == WordTrue;
             Drop(whole);
-            if (whole.IsPlain) return;
-            if (!whole.IsMixed) { Add(paragraphRange, whole); return; }
+            // A mixed paragraph (some attribute only partly applied) is always scanned; a mixed value is not -1,
+            // so IsPlain alone would wrongly treat it as plain.
+            if (!whole.IsMixed)
+            {
+                if (!whole.IsPlain) Add(paragraphRange, whole);
+                return;
+            }
 
             foreach (Word.Range word in paragraphRange.Words)
             {
@@ -108,12 +116,37 @@ namespace LLDOCX.Formatter
             _spans.Clear();
         }
 
-        static Look Read(Word.Range r)
+        /// <summary>True when the range contains text in any protected font (Find with formatting only).</summary>
+        public static bool HasProtectedFont(Word.Range range)
+        {
+            foreach (var name in ProtectedFonts)
+            {
+                var r = range.Duplicate;
+                var find = r.Find;
+                find.ClearFormatting();
+                find.Text = "";
+                find.Format = true;
+                find.Font.Name = name;
+                find.Forward = true;
+                find.Wrap = Word.WdFindWrap.wdFindStop;
+                if (find.Execute()) return true;
+            }
+            return false;
+        }
+
+        readonly bool _documentHasProtectedFonts;
+
+        public CharacterPreserver(bool documentHasProtectedFonts)
+        {
+            _documentHasProtectedFonts = documentHasProtectedFonts;
+        }
+
+        Look Read(Word.Range r)
         {
             var f = r.Font;
             string name = f.Name ?? "";
             string protectedFont = null;
-            if (name.Length == 0) protectedFont = ""; // mixed fonts: look closer
+            if (name.Length == 0) protectedFont = _documentHasProtectedFonts ? "" : null; // mixed fonts: look closer
             else if (Array.IndexOf(ProtectedFonts, name) >= 0) protectedFont = name;
             return new Look
             {
