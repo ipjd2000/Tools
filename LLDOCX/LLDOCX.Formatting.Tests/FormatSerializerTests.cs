@@ -119,9 +119,24 @@ public class FormatSerializerTests
     }
 
     [TestMethod]
+    public void Explicit_schema_version_1_loads_as_version_1()
+    {
+        Assert.AreEqual(1, FormatSerializer.FromJson(Wrap(1, "")).SchemaVersion);
+    }
+
+    [TestMethod]
     public void Null_text_is_reported_as_empty()
     {
         var ex = Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(null));
+        StringAssert.Contains(ex.Message, "empty");
+    }
+
+    [DataTestMethod]
+    [DataRow("")]
+    [DataRow("   ")]
+    public void Blank_text_is_reported_as_empty(string json)
+    {
+        var ex = Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(json));
         StringAssert.Contains(ex.Message, "empty");
     }
 

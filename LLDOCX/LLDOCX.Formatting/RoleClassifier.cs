@@ -37,7 +37,6 @@ namespace LLDOCX.Formatting
         const int MaxTitleWords = 20;
         const int MaxHeadingWords = 12;
         static readonly Regex PatentNumber = new Regex(@"^\[\d{3,5}\]$");
-        
 
         public static List<FormatRole?> Classify(IList<ParagraphFacts> paragraphs, bool detectUnstyledHeadings)
         {

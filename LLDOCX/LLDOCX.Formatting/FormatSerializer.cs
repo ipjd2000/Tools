@@ -37,8 +37,8 @@ namespace LLDOCX.Formatting
         /// <summary>Reads a format file. Throws FormatFileException with a user-readable reason.</summary>
         public static DocumentFormat FromJson(string json)
         {
-            if (json == null) throw new FormatFileException("The file is empty.");
-            CheckSchemaVersion(json);
+            if (string.IsNullOrWhiteSpace(json)) throw new FormatFileException("The file is empty.");
+            int schemaVersion = CheckSchemaVersion(json);
             DocumentFormat f;
             try
             {
@@ -50,6 +50,7 @@ namespace LLDOCX.Formatting
                 throw new FormatFileException("The file is not a valid format" + where + ".", ex);
             }
             if (f == null) throw new FormatFileException("The file is empty.");
+            f.SchemaVersion = schemaVersion;
             if (f.SchemaVersion > DocumentFormat.CurrentSchemaVersion)
                 throw new FormatFileException("It was made by a newer version of LL-Docx.");
             if (f.SchemaVersion < 1) throw new FormatFileException("It has no schema version.");
@@ -61,7 +62,8 @@ namespace LLDOCX.Formatting
             return f;
         }
 
-        static void CheckSchemaVersion(string json)
+        /// <summary>Returns the file's schema version (1 when the key is missing). Throws if it is unreadable or unsupported.</summary>
+        static int CheckSchemaVersion(string json)
         {
             try
             {
@@ -82,6 +84,7 @@ namespace LLDOCX.Formatting
                     if (version < 1) throw new FormatFileException("It has no schema version.");
                     if (version > DocumentFormat.CurrentSchemaVersion)
                         throw new FormatFileException("It was made by a newer version of LL-Docx.");
+                    return version;
                 }
             }
             catch (JsonException ex)
