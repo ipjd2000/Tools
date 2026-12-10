@@ -192,6 +192,19 @@
     <Compile Include="Formatting\ApplyOptionsDialog.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Formatting\EditorControls.cs" />
+    <Compile Include="Formatting\BorderEditor.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Formatting\RoleSettingsPanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Formatting\FormatEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Formatting\ManageFormatsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Helpers\DocumentHeadingData.cs" />
     <Compile Include="Helpers\WordDocumentHelper.cs" />
     <Compile Include="LLDocxConstant.cs" />

@@ -174,7 +174,7 @@ namespace LLDOCX.Formatter
 
         public void ManageFormats()
         {
-            Show("Manage formats is not available yet.", MessageBoxIcon.Information);
+            using (var form = new ManageFormatsForm(FormatPaths.CreateStore())) form.ShowDialog();
         }
 
         /// <summary>Null when the active document can be formatted; otherwise the reason it can't.</summary>
