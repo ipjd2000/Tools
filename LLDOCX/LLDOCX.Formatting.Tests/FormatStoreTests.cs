@@ -199,4 +199,24 @@ public class FormatStoreTests
         Assert.AreEqual(0, f.Roles.Count);
         Assert.IsNull(f.Page.Paper);
     }
+
+    [TestMethod]
+    public void Saving_a_personal_format_whose_file_is_outside_the_personal_folder_leaves_that_file_alone()
+    {
+        var outside = TestFormats.Empty("Outside");
+        WriteOrg(outside);
+        string outsidePath = Path.Combine(_org, outside.Id + ".json");
+        byte[] before = File.ReadAllBytes(outsidePath);
+
+        var f = TestFormats.Empty("Edited");
+        f.Id = outside.Id;
+        f.Source = FormatSource.Personal;
+        f.FilePath = outsidePath;
+        Store().Save(f);
+
+        string expected = Path.Combine(_personal, f.Id + ".json");
+        Assert.IsTrue(File.Exists(expected));
+        Assert.AreEqual(expected, f.FilePath);
+        CollectionAssert.AreEqual(before, File.ReadAllBytes(outsidePath));
+    }
 }

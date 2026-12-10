@@ -23,8 +23,9 @@ namespace LLDOCX.Formatting
                 DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
                 ReadCommentHandling = JsonCommentHandling.Skip,
                 AllowTrailingCommas = true,
+                PropertyNameCaseInsensitive = true,
             };
-            o.Converters.Add(new JsonStringEnumConverter());
+            o.Converters.Add(new JsonStringEnumConverter(null, false));
             return o;
         }
 
@@ -36,6 +37,8 @@ namespace LLDOCX.Formatting
         /// <summary>Reads a format file. Throws FormatFileException with a user-readable reason.</summary>
         public static DocumentFormat FromJson(string json)
         {
+            if (json == null) throw new FormatFileException("The file is empty.");
+            CheckSchemaVersion(json);
             DocumentFormat f;
             try
             {
@@ -43,7 +46,8 @@ namespace LLDOCX.Formatting
             }
             catch (JsonException ex)
             {
-                throw new FormatFileException("The file is not a valid format: " + ex.Message, ex);
+                string where = ex.LineNumber.HasValue ? " (problem near line " + (ex.LineNumber.Value + 1) + ")" : "";
+                throw new FormatFileException("The file is not a valid format" + where + ".", ex);
             }
             if (f == null) throw new FormatFileException("The file is empty.");
             if (f.SchemaVersion > DocumentFormat.CurrentSchemaVersion)
@@ -55,6 +59,36 @@ namespace LLDOCX.Formatting
             if (string.IsNullOrWhiteSpace(f.Name)) throw new FormatFileException("It has no name.");
             Normalize(f);
             return f;
+        }
+
+        static void CheckSchemaVersion(string json)
+        {
+            try
+            {
+                using (var doc = JsonDocument.Parse(json, new JsonDocumentOptions
+                    { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }))
+                {
+                    var root = doc.RootElement;
+                    if (root.ValueKind == JsonValueKind.Null) throw new FormatFileException("The file is empty.");
+                    if (root.ValueKind != JsonValueKind.Object) throw new FormatFileException("The file is not a valid format.");
+                    int version = 1;
+                    foreach (var p in root.EnumerateObject())
+                    {
+                        if (!string.Equals(p.Name, "schemaVersion", StringComparison.OrdinalIgnoreCase)) continue;
+                        if (p.Value.ValueKind != JsonValueKind.Number || !p.Value.TryGetInt32(out version))
+                            throw new FormatFileException("It has no schema version.");
+                        break;
+                    }
+                    if (version < 1) throw new FormatFileException("It has no schema version.");
+                    if (version > DocumentFormat.CurrentSchemaVersion)
+                        throw new FormatFileException("It was made by a newer version of LL-Docx.");
+                }
+            }
+            catch (JsonException ex)
+            {
+                string where = ex.LineNumber.HasValue ? " (problem near line " + (ex.LineNumber.Value + 1) + ")" : "";
+                throw new FormatFileException("The file is not a valid format" + where + ".", ex);
+            }
         }
 
         /// <summary>A deep, independent copy. Keeps Source and FilePath.</summary>

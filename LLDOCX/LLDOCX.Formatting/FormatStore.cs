@@ -51,9 +51,16 @@ namespace LLDOCX.Formatting
         static List<DocumentFormat> LoadFolder(string folder, FormatSource source, HashSet<string> ids, List<FormatLoadProblem> problems)
         {
             var loaded = new List<DocumentFormat>();
-            var files = Directory.GetFiles(folder)
-                .Where(p => string.Equals(Path.GetExtension(p), ".json", StringComparison.OrdinalIgnoreCase))
-                .OrderBy(p => p, StringComparer.OrdinalIgnoreCase);
+            IEnumerable<string> files;
+            try
+            {
+                files = Directory.GetFiles(folder)
+                    .Where(p => string.Equals(Path.GetExtension(p), ".json", StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(p => p, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+            }
+            catch (IOException ex) { problems.Add(new FormatLoadProblem(folder, "The folder can't be read: " + ex.Message)); return loaded; }
+            catch (UnauthorizedAccessException ex) { problems.Add(new FormatLoadProblem(folder, "The folder can't be read: " + ex.Message)); return loaded; }
             foreach (var path in files)
             {
                 DocumentFormat f;

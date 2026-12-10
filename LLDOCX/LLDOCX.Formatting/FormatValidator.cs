@@ -73,7 +73,12 @@ namespace LLDOCX.Formatting
             NonNegative(page.MarginLeft, "page.marginLeft", "Left margin", problems);
             NonNegative(page.MarginRight, "page.marginRight", "Right margin", problems);
 
-            if (page.Paper != null && page.Orientation != null)
+            Defined(page.Paper, "page.paper", problems);
+            Defined(page.Orientation, "page.orientation", problems);
+            Defined(page.PageNumberStyle, "page.pageNumberStyle", problems);
+
+            if (page.Paper != null && page.Orientation != null && Enum.IsDefined(typeof(PaperSize), page.Paper.Value)
+                && Enum.IsDefined(typeof(PageOrientation), page.Orientation.Value))
             {
                 double w, h;
                 PaperSizes.Portrait(page.Paper.Value, out w, out h);
@@ -90,6 +95,7 @@ namespace LLDOCX.Formatting
             {
                 var area = page.GetArea(kind);
                 if (area == null) continue;
+                Defined(area.Mode, "page." + AreaField(kind) + ".mode", problems);
                 foreach (Slot slot in Enum.GetValues(typeof(Slot)))
                 {
                     List<TextPart> parts;
@@ -102,7 +108,9 @@ namespace LLDOCX.Formatting
             var pos = page.PageNumberPosition;
             if (pos != null)
             {
-                if (pos.Area != AreaKind.Header && pos.Area != AreaKind.Footer)
+                if (!Enum.IsDefined(typeof(AreaKind), pos.Area) || !Enum.IsDefined(typeof(Slot), pos.Slot))
+                    problems.Add(Error("page.pageNumberPosition", UnknownValue));
+                else if (pos.Area != AreaKind.Header && pos.Area != AreaKind.Footer)
                     problems.Add(Error("page.pageNumberPosition", "Page numbers can go in the header or footer only."));
                 else
                 {
@@ -120,6 +128,8 @@ namespace LLDOCX.Formatting
         static void CheckRole(FormatRole role, RoleSettings r, Func<string, bool> isFontInstalled, List<FormatProblem> problems)
         {
             string p = "roles." + role + ".";
+            Defined(r.Alignment, p + "alignment", problems);
+            Defined(r.LineSpacing, p + "lineSpacing", problems);
             if (!string.IsNullOrEmpty(r.FontName) && isFontInstalled != null && !isFontInstalled(r.FontName))
                 problems.Add(new FormatProblem(p + "fontName", "The font \"" + r.FontName + "\" isn't installed on this PC.", ProblemSeverity.Warning));
             if (r.FontSize != null && (r.FontSize < 1 || r.FontSize > 1638))
@@ -143,11 +153,25 @@ namespace LLDOCX.Formatting
 
         static void CheckBorder(BorderSettings b, string field, List<FormatProblem> problems)
         {
+            if ((b.Sides & ~BorderSides.All) != 0 || !Enum.IsDefined(typeof(BorderLine), b.Line))
+                problems.Add(Error(field, UnknownValue));
             if (b.Sides == BorderSides.None) return;
             if (!AllowedBorderWidths.Contains(b.Width))
-                problems.Add(Error(field, "Border width must be one of " + string.Join(", ", AllowedBorderWidths) + " points."));
+                problems.Add(Error(field, "Border width must be one of " + string.Join("; ", AllowedBorderWidths) + " points."));
             if (string.IsNullOrEmpty(b.Color) || !HexColor.IsMatch(b.Color))
                 problems.Add(Error(field, "Border color must be written as #RRGGBB."));
+        }
+
+        const string UnknownValue = "This value isn't one LL-Docx recognizes.";
+
+        static void Defined<T>(T? value, string field, List<FormatProblem> problems) where T : struct
+        {
+            if (value != null && !Enum.IsDefined(typeof(T), value.Value)) problems.Add(Error(field, UnknownValue));
+        }
+
+        static void Defined<T>(T value, string field, List<FormatProblem> problems) where T : struct
+        {
+            if (!Enum.IsDefined(typeof(T), value)) problems.Add(Error(field, UnknownValue));
         }
 
         static void NonNegative(double? value, string field, string label, List<FormatProblem> problems)

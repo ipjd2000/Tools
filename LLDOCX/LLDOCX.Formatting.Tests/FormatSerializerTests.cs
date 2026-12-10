@@ -82,6 +82,55 @@ public class FormatSerializerTests
         StringAssert.Contains(ex.Message, reasonPart);
     }
 
+
+    static string Wrap(int? schema, string extra)
+    {
+        string head = schema == null ? "{" : "{\"schemaVersion\":" + schema + ",";
+        return head + "\"id\":\"6f9619ff-8b86-d011-b42d-00c04fc964ff\",\"name\":\"X\"" + extra + "}";
+    }
+
+    [TestMethod]
+    public void Numeric_enum_values_are_rejected()
+    {
+        Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(Wrap(1, ",\"page\":{\"paper\":7}")));
+    }
+
+    [TestMethod]
+    public void Newer_schema_wins_over_unreadable_content()
+    {
+        var ex = Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(Wrap(2, ",\"page\":{\"paper\":\"Tabloid\"}")));
+        StringAssert.Contains(ex.Message, "newer version");
+        ex = Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(Wrap(2, ",\"roles\":{\"Caption\":{}}")));
+        StringAssert.Contains(ex.Message, "newer version");
+    }
+
+    [TestMethod]
+    public void Invalid_content_message_is_plain_words()
+    {
+        var ex = Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(Wrap(1, ",\"page\":{\"paper\":\"Tabloid\"}")));
+        StringAssert.Contains(ex.Message, "not a valid format");
+        Assert.IsFalse(ex.Message.Contains("System."), ex.Message);
+    }
+
+    [TestMethod]
+    public void Missing_schema_version_loads_as_version_1()
+    {
+        Assert.AreEqual(1, FormatSerializer.FromJson(Wrap(null, "")).SchemaVersion);
+    }
+
+    [TestMethod]
+    public void Null_text_is_reported_as_empty()
+    {
+        var ex = Assert.ThrowsException<FormatFileException>(() => FormatSerializer.FromJson(null));
+        StringAssert.Contains(ex.Message, "empty");
+    }
+
+    [TestMethod]
+    public void Property_names_are_case_insensitive()
+    {
+        var f = FormatSerializer.FromJson("{\"SchemaVersion\":1,\"Id\":\"6f9619ff-8b86-d011-b42d-00c04fc964ff\",\"Name\":\"X\"}");
+        Assert.AreEqual("X", f.Name);
+    }
     [TestMethod]
     public void Clone_is_independent_and_keeps_source_and_path()
     {

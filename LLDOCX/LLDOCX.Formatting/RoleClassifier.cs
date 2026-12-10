@@ -37,7 +37,7 @@ namespace LLDOCX.Formatting
         const int MaxTitleWords = 20;
         const int MaxHeadingWords = 12;
         static readonly Regex PatentNumber = new Regex(@"^\[\d{3,5}\]$");
-        static readonly char[] Whitespace = { ' ', '\t', '\u00A0', '\r', '\n', '\v', '\f' };
+        
 
         public static List<FormatRole?> Classify(IList<ParagraphFacts> paragraphs, bool detectUnstyledHeadings)
         {
@@ -94,7 +94,7 @@ namespace LLDOCX.Formatting
             string text = (p.Text ?? "").Trim();
             if (detect && text.Length > 0)
             {
-                int words = text.Split(Whitespace, StringSplitOptions.RemoveEmptyEntries).Length;
+                int words = text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries).Length;
                 bool caps = p.AllCapsFormatting || IsAllCaps(text);
                 // 9. Title cue
                 if (isFirstNonEmpty && p.Centered && words <= MaxTitleWords && !text.EndsWith(".", StringComparison.Ordinal) && (p.AllBold || caps))
@@ -121,7 +121,7 @@ namespace LLDOCX.Formatting
 
         static bool HasWordOfThreeLetters(string text)
         {
-            return text.Split(Whitespace, StringSplitOptions.RemoveEmptyEntries)
+            return text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
                 .Any(w => w.Count(char.IsLetter) >= 3);
         }
     }

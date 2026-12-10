@@ -167,4 +167,52 @@ public class FormatValidatorTests
         f.Page.PageNumberPosition = new PageNumberPosition { Area = AreaKind.FirstPageFooter, Slot = Slot.Left };
         AssertError(f, "page.pageNumberPosition", "header or footer");
     }
+
+    [TestMethod]
+    public void Undefined_enum_values_are_errors()
+    {
+        var f = TestFormats.Empty();
+        f.Page.Paper = (PaperSize)7;
+        AssertError(f, "page.paper", "recognizes");
+
+        f = TestFormats.Empty();
+        f.Page.Orientation = (PageOrientation)7;
+        AssertError(f, "page.orientation", "recognizes");
+
+        f = TestFormats.Empty();
+        f.Page.PageNumberStyle = (PageNumberStyle)9;
+        AssertError(f, "page.pageNumberStyle", "recognizes");
+
+        f = TestFormats.Empty();
+        f.Page.PageNumberPosition = new PageNumberPosition { Area = AreaKind.Footer, Slot = (Slot)5 };
+        AssertError(f, "page.pageNumberPosition", "recognizes");
+
+        f = TestFormats.Empty();
+        f.Page.Header.Mode = (AreaMode)3;
+        AssertError(f, "page.header.mode", "recognizes");
+
+        f = TestFormats.Empty();
+        f.Page.PageBorder = new BorderSettings { Sides = BorderSides.All, Line = (BorderLine)9 };
+        AssertError(f, "page.pageBorder", "recognizes");
+
+        AssertError(WithBody(new RoleSettings { Alignment = (TextAlignment)9 }), "roles.Body.alignment", "recognizes");
+        AssertError(WithBody(new RoleSettings { LineSpacing = (LineSpacingRule)9 }), "roles.Body.lineSpacing", "recognizes");
+    }
+
+    [TestMethod]
+    public void Undefined_border_side_bits_are_errors()
+    {
+        var f = TestFormats.Empty();
+        f.Page.PageBorder = new BorderSettings { Sides = (BorderSides)16 };
+        AssertError(f, "page.pageBorder", "recognizes");
+        AssertError(WithBody(new RoleSettings { Border = new BorderSettings { Sides = (BorderSides)32 | BorderSides.Top } }), "roles.Body.border", "recognizes");
+    }
+
+    [TestMethod]
+    public void Border_width_message_uses_semicolons()
+    {
+        var f = TestFormats.Empty();
+        f.Page.PageBorder = new BorderSettings { Sides = BorderSides.All, Width = 5 };
+        AssertError(f, "page.pageBorder", "0.25; 0.5; 0.75");
+    }
 }
