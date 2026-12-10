@@ -57,8 +57,18 @@ namespace LLDOCX.Formatter
             if (whole.ProtectedFont == "" && !HasProtectedFont(paragraphRange)) whole.ProtectedFont = null;
             // Bold or italics covering a whole Title/Heading paragraph follow the role, so they are never recorded.
             // Only a uniform (-1) value is dropped; a mixed value is not.
-            _dropBold = wholeParagraphBoldItalicFollowsRole && whole.Bold == WordTrue;
-            _dropItalic = wholeParagraphBoldItalicFollowsRole && whole.Italic == WordTrue;
+            bool dropB = false, dropI = false;
+            if (wholeParagraphBoldItalicFollowsRole)
+            {
+                // The paragraph mark may differ from the text, which would make the full range look mixed.
+                var textRange = paragraphRange.Duplicate;
+                while (textRange.End - textRange.Start > 1 && IsMark(textRange)) textRange.End = textRange.End - 1;
+                var textLook = Read(textRange);
+                dropB = textLook.Bold == WordTrue;
+                dropI = textLook.Italic == WordTrue;
+            }
+            _dropBold = dropB;
+            _dropItalic = dropI;
             Drop(whole);
             // A mixed paragraph (some attribute only partly applied) is always scanned; a mixed value is not -1,
             // so IsPlain alone would wrongly treat it as plain.
@@ -116,22 +126,37 @@ namespace LLDOCX.Formatter
             _spans.Clear();
         }
 
+        static bool IsMark(Word.Range r)
+        {
+            var last = r.Document.Range(r.End - 1, r.End).Text;
+            return last == "\r" || last == "\a";
+        }
+
         /// <summary>True when the range contains text in any protected font (Find with formatting only).</summary>
         public static bool HasProtectedFont(Word.Range range)
         {
-            foreach (var name in ProtectedFonts)
+            Word.Find find = null;
+            try
             {
-                var r = range.Duplicate;
-                var find = r.Find;
-                find.ClearFormatting();
-                find.Text = "";
-                find.Format = true;
-                find.Font.Name = name;
-                find.Forward = true;
-                find.Wrap = Word.WdFindWrap.wdFindStop;
-                if (find.Execute()) return true;
+                foreach (var name in ProtectedFonts)
+                {
+                    var r = range.Duplicate;
+                    find = r.Find;
+                    find.ClearFormatting();
+                    find.Text = "";
+                    find.Format = true;
+                    find.Font.Name = name;
+                    find.Forward = true;
+                    find.Wrap = Word.WdFindWrap.wdFindStop;
+                    if (find.Execute()) return true;
+                }
+                return false;
             }
-            return false;
+            finally
+            {
+                // Leave no font criteria behind in the user's Find dialog.
+                if (find != null) { find.ClearFormatting(); find.Format = false; }
+            }
         }
 
         readonly bool _documentHasProtectedFonts;
