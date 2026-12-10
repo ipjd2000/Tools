@@ -43,15 +43,32 @@ namespace LLDOCX.Formatter
             }
         }
 
-        /// <summary>Preview only (Task 9). Tasks 10 and 11 replace this method.</summary>
+        /// <summary>Text formatting only (Task 10). Task 11 replaces this method with the full Apply.</summary>
         void RunApply(Word.Document doc, DocumentFormat format)
         {
             var styles = new WordStyles(doc);
             var paragraphs = DocumentReader.ReadParagraphs(doc, styles);
             var roles = RoleClassifier.Classify(paragraphs.Select(p => p.Facts).ToList(), format.DetectUnstyledHeadings);
             var summary = new ApplySummary();
-            foreach (var role in roles) summary.Count(role);
-            Show("Preview only; nothing was changed." + Environment.NewLine + summary.ToText(), MessageBoxIcon.Information);
+            _app.ScreenUpdating = false;
+            _app.UndoRecord.StartCustomRecord("LL-Docx: Apply format");
+            try
+            {
+                FormatApplier.ApplyText(doc, format, styles, paragraphs, roles, summary,
+                    (done, total) => SetStatus("LL-Docx: formatting paragraph " + done + " of " + total));
+            }
+            finally
+            {
+                _app.UndoRecord.EndCustomRecord();
+                _app.ScreenUpdating = true;
+                SetStatus("");
+            }
+            Show(summary.ToText(), MessageBoxIcon.Information);
+        }
+
+        void SetStatus(string text)
+        {
+            try { _app.StatusBar = text; } catch (COMException) { }
         }
 
         public void ManageFormats()

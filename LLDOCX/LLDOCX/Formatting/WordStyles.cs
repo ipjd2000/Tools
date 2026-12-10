@@ -84,6 +84,20 @@ namespace LLDOCX.Formatter
             return kind;
         }
 
+        /// <summary>True when Normal is one of this style's base styles (not the style itself).</summary>
+        public bool DerivesFromNormal(Word.Style style)
+        {
+            var normal = Builtin(Word.WdBuiltinStyle.wdStyleNormal);
+            if (normal == null || style == null || style.NameLocal == normal.NameLocal) return false;
+            Word.Style current = BaseOf(style);
+            for (int depth = 0; current != null && depth < MaxBaseDepth; depth++)
+            {
+                if (current.NameLocal == normal.NameLocal) return true;
+                current = BaseOf(current);
+            }
+            return false;
+        }
+
         Word.Style BaseOf(Word.Style style)
         {
             try

@@ -184,6 +184,9 @@
     <Compile Include="Formatting\FormatPaths.cs" />
     <Compile Include="Formatting\WordStyles.cs" />
     <Compile Include="Formatting\DocumentReader.cs" />
+    <Compile Include="Formatting\StyleWriter.cs" />
+    <Compile Include="Formatting\CharacterPreserver.cs" />
+    <Compile Include="Formatting\FormatApplier.cs" />
     <Compile Include="Formatting\FormatController.cs" />
     <Compile Include="Helpers\DocumentHeadingData.cs" />
     <Compile Include="Helpers\WordDocumentHelper.cs" />
