@@ -103,7 +103,7 @@ namespace LLDOCX.Formatting
             if (format.Source == FormatSource.Organization)
                 throw new InvalidOperationException("Organization formats can't be changed.");
             Directory.CreateDirectory(PersonalFolder);
-            string path = Path.Combine(PersonalFolder, format.Id + ".json");
+            string path = PersonalPathFor(format);
             string temp = path + ".tmp";
             File.WriteAllText(temp, FormatSerializer.ToJson(format), Utf8NoBom);
             if (File.Exists(path)) File.Replace(temp, path, null);
@@ -115,8 +115,24 @@ namespace LLDOCX.Formatting
         {
             if (format.Source == FormatSource.Organization)
                 throw new InvalidOperationException("Organization formats can't be deleted.");
-            string path = Path.Combine(PersonalFolder, format.Id + ".json");
+            string path = PersonalPathFor(format);
             if (File.Exists(path)) File.Delete(path);
+        }
+
+        /// <summary>The file a personal format is saved to: the file it was loaded from if that is in the personal folder, otherwise &lt;id&gt;.json.</summary>
+        string PersonalPathFor(DocumentFormat format)
+        {
+            if (!string.IsNullOrEmpty(format.FilePath) && IsInPersonalFolder(format.FilePath))
+                return format.FilePath;
+            return Path.Combine(PersonalFolder, format.Id + ".json");
+        }
+
+        bool IsInPersonalFolder(string filePath)
+        {
+            char[] separators = { Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar };
+            string directory = Path.GetDirectoryName(Path.GetFullPath(filePath)).TrimEnd(separators);
+            string folder = Path.GetFullPath(PersonalFolder).TrimEnd(separators);
+            return string.Equals(directory, folder, StringComparison.OrdinalIgnoreCase);
         }
     }
 }

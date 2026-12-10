@@ -159,6 +159,37 @@ public class FormatStoreTests
     }
 
     [TestMethod]
+    public void Saving_a_hand_named_personal_file_updates_that_file()
+    {
+        Directory.CreateDirectory(_personal);
+        File.WriteAllText(Path.Combine(_personal, "smith-letter.json"), FormatSerializer.ToJson(TestFormats.Empty("Hand")));
+        var store = Store();
+        var f = store.LoadAll().Formats.Single();
+        f.Name = "Hand 2";
+        store.Save(f);
+
+        var files = Directory.GetFiles(_personal, "*.json");
+        CollectionAssert.AreEqual(new[] { "smith-letter.json" }, files.Select(p => Path.GetFileName(p)).ToArray());
+        var result = store.LoadAll();
+        Assert.AreEqual(0, result.Problems.Count);
+        CollectionAssert.AreEqual(new[] { "Hand 2" }, result.Formats.Select(x => x.Name).ToArray());
+    }
+
+    [TestMethod]
+    public void Deleting_a_hand_named_personal_file_removes_it()
+    {
+        Directory.CreateDirectory(_personal);
+        string path = Path.Combine(_personal, "smith-letter.json");
+        File.WriteAllText(path, FormatSerializer.ToJson(TestFormats.Empty("Hand")));
+        var store = Store();
+        var f = store.LoadAll().Formats.Single();
+        store.Delete(f);
+
+        Assert.IsFalse(File.Exists(path));
+        Assert.AreEqual(0, store.LoadAll().Formats.Count);
+    }
+
+    [TestMethod]
     public void CreateNew_has_a_new_id_and_no_settings()
     {
         var f = Store().CreateNew();
