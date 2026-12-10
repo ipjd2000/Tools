@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "7a9e4c12-3b58-4d6f-8e21-5c0b9f4a7d62",
+  "name": "USPTO Response",
+  "description": "Office action responses and amendments. Application and docket numbers in the header, 1.5 spacing.",
+  "documentType": "USPTO response",
+  "detectUnstyledHeadings": true,
+  "page": {
+    "paper": "Letter", "orientation": "Portrait",
+    "marginTop": 72, "marginBottom": 72, "marginLeft": 72, "marginRight": 72,
+    "header": { "mode": "Replace", "left": "Application No. {field:Application No.}", "right": "Docket No. {field:Docket No.}" },
+    "footer": { "mode": "Replace", "center": "Page {page} of {pages}" },
+    "firstPageHeader": { "mode": "LeaveAsIs" },
+    "firstPageFooter": { "mode": "LeaveAsIs" }
+  },
+  "roles": {
+    "Title":      { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Center" },
+    "Heading1":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Left", "keepWithNext": true },
+    "Heading2":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Left", "keepWithNext": true },
+    "Heading3":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Left", "keepWithNext": true },
+    "Body":       { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "alignment": "Left", "lineSpacing": "OnePointFive" },
+    "List":       { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "OnePointFive" },
+    "BlockQuote": { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" },
+    "Footnote":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" },
+    "TableText":  { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" }
+  }
+}

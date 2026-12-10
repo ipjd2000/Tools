@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "b24d6e90-1f7a-4c3b-a5d8-9e2f0c6b1a73",
+  "name": "Letter",
+  "description": "Client letters. Single spacing; letterhead kept on page one; recipient, date and page number on later pages.",
+  "documentType": "Letter",
+  "detectUnstyledHeadings": false,
+  "page": {
+    "paper": "Letter", "orientation": "Portrait",
+    "marginTop": 72, "marginBottom": 72, "marginLeft": 72, "marginRight": 72,
+    "differentFirstPage": true,
+    "header": { "mode": "Replace", "left": "{field:Recipient}", "center": "{date}", "right": "Page {page}" },
+    "footer": { "mode": "LeaveAsIs" },
+    "firstPageHeader": { "mode": "LeaveAsIs" },
+    "firstPageFooter": { "mode": "LeaveAsIs" }
+  },
+  "roles": {
+    "Body":       { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "alignment": "Left", "lineSpacing": "Single", "spaceAfter": 12 },
+    "List":       { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single", "spaceAfter": 12 },
+    "BlockQuote": { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" },
+    "Footnote":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" },
+    "TableText":  { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" }
+  }
+}

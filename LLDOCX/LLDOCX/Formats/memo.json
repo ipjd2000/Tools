@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "id": "e5f8a1c3-9d2b-4e6a-b7f0-3a4c8d1e2b94",
+  "name": "Memo",
+  "description": "Internal memos. Single spacing, page numbers centered at the bottom.",
+  "documentType": "Memo",
+  "detectUnstyledHeadings": true,
+  "page": {
+    "paper": "Letter", "orientation": "Portrait",
+    "marginTop": 72, "marginBottom": 72, "marginLeft": 72, "marginRight": 72,
+    "header": { "mode": "LeaveAsIs" },
+    "footer": { "mode": "Replace" },
+    "firstPageHeader": { "mode": "LeaveAsIs" },
+    "firstPageFooter": { "mode": "LeaveAsIs" },
+    "pageNumberPosition": { "area": "Footer", "slot": "Center" }
+  },
+  "roles": {
+    "Title":      { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Center" },
+    "Heading1":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Left", "keepWithNext": true },
+    "Heading2":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Left", "keepWithNext": true },
+    "Heading3":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "bold": true, "alignment": "Left", "keepWithNext": true },
+    "Body":       { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "alignment": "Left", "lineSpacing": "Single", "spaceAfter": 12 },
+    "List":       { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single", "spaceAfter": 12 },
+    "BlockQuote": { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" },
+    "Footnote":   { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" },
+    "TableText":  { "fontName": "Times New Roman", "fontSize": 12, "color": "#000000", "lineSpacing": "Single" }
+  }
+}
