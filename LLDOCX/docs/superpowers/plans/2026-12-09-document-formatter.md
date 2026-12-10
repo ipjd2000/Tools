@@ -194,7 +194,22 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 
 #### Task 1 results
 
-_Not yet run._
+Run on 2026-12-10 by automation (PowerShell, Word COM, a separate hidden instance on a throwaway document), with the user's approval. Word 16.0, build 16.0.17932. Only the from-code case (`Document.Undo(1)` after one custom undo record) was run; the manual Ctrl+Z case is left for the Task 11 checklist.
+
+| Change inside the record | Restored by one Undo? |
+|---|---|
+| Normal style font and size | Yes |
+| Heading 1 color | Yes |
+| Paragraph style (Normal to Heading 2) | Yes |
+| Direct font size on a paragraph | Yes |
+| Top and left margins | Yes |
+| Different first page | Yes |
+| Header text | Yes |
+| Footer text with a PAGE field | Yes |
+| Page border | Yes |
+| Document variable | No (it survives, as the spec allows) |
+
+**Result: PASS.** Tasks 10 and 11 may proceed.
 
 ---
 
