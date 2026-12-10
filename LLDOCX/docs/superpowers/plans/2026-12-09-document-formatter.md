@@ -3106,6 +3106,13 @@ namespace LLDOCX.Formatter
                 Show("That format is no longer available. Open the menu again to see the current list.", MessageBoxIcon.Warning);
                 return;
             }
+            // Files can be edited by hand, so check the format before using it.
+            var errors = FormatValidator.Validate(format, null, null).Where(p => p.Severity == ProblemSeverity.Error).ToList();
+            if (errors.Count > 0)
+            {
+                Show("The format \"" + format.Name + "\" has a problem: " + errors[0].Message + " Open Manage formats to fix it.", MessageBoxIcon.Warning);
+                return;
+            }
             Word.Document doc;
             string reason = CheckDocument(_app, out doc);
             if (reason != null) { Show(reason, MessageBoxIcon.Warning); return; }
@@ -3999,7 +4006,7 @@ namespace LLDOCX.Formatter
                 if (i > 0) InsertText(hf, "\t");
                 List<TextPart> parts;
                 string error;
-                if (!HeaderText.TryParse(slots[i], out parts, out error)) continue; // validated earlier
+                if (!HeaderText.TryParse(slots[i], out parts, out error)) continue; // FormatController.Apply rejects formats with malformed codes
                 foreach (var part in parts) InsertPart(doc, hf, part, answers);
             }
         }
@@ -5773,3 +5780,15 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 - **Namespaces:** the add-in's Word layer uses namespace `LLDOCX.Formatter`, not `LLDOCX.Formatting.Word`. A namespace ending in `.Word` would hide the `Word = Microsoft.Office.Interop.Word` alias that every add-in file uses.
 - **Organization format values** are drafts, as the spec says. Review them with lozaip.com before release.
 - **Text boxes** are reported in the summary but not reformatted. That is spec scope.
+
+## Changes made during execution (Tasks 2–8)
+
+The library code in the repository supersedes the Task 2–8 code above where they differ:
+- **Saving and deleting personal formats (user decision):** `FormatStore.Save` and `Delete` use the file a personal format was loaded from when its `FilePath` lies in the personal folder. New formats and copies still get `<id>.json`.
+- **Word separators (user-confirmed fix):** `RoleClassifier` splits words on every whitespace character (`Split((char[])null, …)`), so non-breaking spaces (U+00A0, U+2007, U+202F) separate words.
+- **Stricter file reading (final review):**
+  - `FormatSerializer` reads `schemaVersion` before anything else, so newer files say "made by a newer version".
+  - It rejects numeric enum values, matches property names ignoring case, and gives plain-language parse errors.
+  - `FormatValidator` reports undefined enum values.
+  - `FormatStore.LoadAll` reports an unreadable folder instead of throwing.
+- **Apply validates the format first (Task 9):** `FormatController.Apply` runs `FormatValidator.Validate` and refuses a format with errors, because format files can be edited by hand.
