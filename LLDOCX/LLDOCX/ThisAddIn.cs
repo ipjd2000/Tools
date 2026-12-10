@@ -18,10 +18,12 @@ namespace LLDOCX
         private Microsoft.Office.Tools.CustomTaskPane myCustomTaskPane;
         public MissingHeadingHandler MissingHeadingHandler { get; set; }
         public List<DocumentHeadingData> DocumentHeadingData { get; set; }
+        public RibbonExplorer Ribbon { get; private set; }
         private void ThisAddIn_Startup(object sender, System.EventArgs e)
         {
             MissingHeadingHandler = new MissingHeadingHandler();
             DocumentHeadingData = new List<DocumentHeadingData>();
+            Application.DocumentChange += () => Ribbon?.Invalidate();
         }
         public void ProcessSideBarPanel(bool isVisible)
         {
@@ -38,7 +40,8 @@ namespace LLDOCX
         }
         protected override Office.IRibbonExtensibility CreateRibbonExtensibilityObject()
         {
-            return new RibbonExplorer();
+            Ribbon = new RibbonExplorer();
+            return Ribbon;
         }
         private void ThisAddIn_Shutdown(object sender, System.EventArgs e)
         {

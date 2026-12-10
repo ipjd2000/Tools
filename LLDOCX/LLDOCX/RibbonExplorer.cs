@@ -1,4 +1,5 @@
-﻿using LLDOCX.Options;
+﻿using LLDOCX.Formatting;
+using LLDOCX.Options;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -6,6 +7,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security;
 using System.Text;
 using Office = Microsoft.Office.Core;
 
@@ -73,6 +75,54 @@ namespace LLDOCX
             this.isPressed = isPressed;
             InvalidateControl(control.Id);
             Globals.ThisAddIn.ProcessSideBarPanel(this.isPressed);
+        }
+        public void Invalidate()
+        {
+            ribbon?.Invalidate();
+        }
+
+        public bool GetFormatEnabled(Office.IRibbonControl control)
+        {
+            try { return Globals.ThisAddIn.Application.Documents.Count > 0; }
+            catch (COMException) { return false; }
+        }
+
+        public string GetFormatMenuContent(Office.IRibbonControl control)
+        {
+            var formats = LLDOCX.Formatter.FormatPaths.CreateStore().LoadAll().Formats;
+            var xml = new StringBuilder("<menu xmlns=\"http://schemas.microsoft.com/office/2009/07/customui\">");
+            int n = 0;
+            AppendGroup(xml, "sepOrg", "Organization formats", formats.Where(f => f.Source == FormatSource.Organization), ref n);
+            AppendGroup(xml, "sepMine", "My formats", formats.Where(f => f.Source == FormatSource.Personal), ref n);
+            xml.Append("<menuSeparator id=\"sepManage\"/>");
+            xml.Append("<button id=\"btnManageFormats\" label=\"Manage formats…\" onAction=\"OnManageFormats\"/>");
+            xml.Append("</menu>");
+            return xml.ToString();
+        }
+
+        static void AppendGroup(StringBuilder xml, string id, string title, IEnumerable<DocumentFormat> formats, ref int n)
+        {
+            var list = formats.ToList();
+            if (list.Count == 0) return;
+            xml.Append("<menuSeparator id=\"").Append(id).Append("\" title=\"").Append(SecurityElement.Escape(title)).Append("\"/>");
+            foreach (var f in list)
+            {
+                xml.Append("<button id=\"fmt").Append(n++).Append("\" tag=\"").Append(SecurityElement.Escape(f.Id))
+                   .Append("\" label=\"").Append(SecurityElement.Escape(f.Name))
+                   .Append("\" screentip=\"").Append(SecurityElement.Escape(f.Name))
+                   .Append("\" supertip=\"").Append(SecurityElement.Escape(f.Description ?? ""))
+                   .Append("\" onAction=\"OnApplyFormat\"/>");
+            }
+        }
+
+        public void OnApplyFormat(Office.IRibbonControl control)
+        {
+            new LLDOCX.Formatter.FormatController(Globals.ThisAddIn.Application).Apply(control.Tag);
+        }
+
+        public void OnManageFormats(Office.IRibbonControl control)
+        {
+            new LLDOCX.Formatter.FormatController(Globals.ThisAddIn.Application).ManageFormats();
         }
         #endregion
 
