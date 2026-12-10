@@ -252,7 +252,7 @@
       <Name>LLDOCX.Formatting</Name>
     </ProjectReference>
     <PackageReference Include="System.Text.Json">
-      <Version>10.0.14</Version>
+      <Version>10.0.16</Version>
     </PackageReference>
   </ItemGroup>
   <ItemGroup>
