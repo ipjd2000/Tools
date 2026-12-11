@@ -132,12 +132,20 @@ namespace LLDOCX
 
         public void OnApplyFormat(Office.IRibbonControl control)
         {
-            new LLDOCX.Formatter.FormatController(Globals.ThisAddIn.Application).Apply(control.Tag);
+            try { new LLDOCX.Formatter.FormatController(Globals.ThisAddIn.Application).Apply(control.Tag); }
+            catch (Exception ex) { ShowFormatterError(ex); }
         }
 
         public void OnManageFormats(Office.IRibbonControl control)
         {
-            new LLDOCX.Formatter.FormatController(Globals.ThisAddIn.Application).ManageFormats();
+            try { new LLDOCX.Formatter.FormatController(Globals.ThisAddIn.Application).ManageFormats(); }
+            catch (Exception ex) { ShowFormatterError(ex); }
+        }
+
+        private static void ShowFormatterError(Exception ex)
+        {
+            System.Windows.Forms.MessageBox.Show("LL-Docx couldn't complete this: " + ex.Message, LLDocxConstant.AppName,
+                System.Windows.Forms.MessageBoxButtons.OK, System.Windows.Forms.MessageBoxIcon.Error);
         }
         #endregion
 

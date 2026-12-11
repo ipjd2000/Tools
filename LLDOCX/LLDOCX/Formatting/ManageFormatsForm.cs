@@ -32,15 +32,15 @@ namespace LLDOCX.Formatter
             _list.Columns.Add("Kind", 110);
             _list.Columns.Add("Document type", 150);
             _list.SelectedIndexChanged += (s, e) => UpdateButtons();
-            _list.DoubleClick += (s, e) => OpenSelected();
+            _list.DoubleClick += (s, e) => Guard(OpenSelected);
 
             var side = new FlowLayoutPanel { Dock = DockStyle.Right, Width = 130, FlowDirection = FlowDirection.TopDown, Padding = new Padding(8) };
             side.Controls.AddRange(new Control[] { _new, _copy, _open, _rename, _delete, _close });
-            _new.Click += (s, e) => Edit(_store.CreateNew(), false);
-            _copy.Click += (s, e) => { var f = Selected; if (f != null) Edit(_store.Copy(f, _formats), false); };
-            _open.Click += (s, e) => OpenSelected();
-            _rename.Click += (s, e) => RenameSelected();
-            _delete.Click += (s, e) => DeleteSelected();
+            _new.Click += (s, e) => Guard(() => Edit(_store.CreateNew(), false));
+            _copy.Click += (s, e) => Guard(() => { var f = Selected; if (f != null) Edit(_store.Copy(f, _formats), false); });
+            _open.Click += (s, e) => Guard(OpenSelected);
+            _rename.Click += (s, e) => Guard(RenameSelected);
+            _delete.Click += (s, e) => Guard(DeleteSelected);
             _problems.LinkClicked += (s, e) => MessageBox.Show(this,
                 string.Join(Environment.NewLine, _loadProblems.Select(p => Path.GetFileName(p.FilePath) + ": " + p.Reason)),
                 LLDocxConstant.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
@@ -56,7 +56,21 @@ namespace LLDOCX.Formatter
             get { return _list.SelectedItems.Count == 0 ? null : (DocumentFormat)_list.SelectedItems[0].Tag; }
         }
 
+        void Guard(Action action)
+        {
+            try { action(); }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, "LL-Docx couldn't complete this: " + ex.Message, LLDocxConstant.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
         void Reload(string selectId)
+        {
+            Guard(() => ReloadCore(selectId));
+        }
+
+        void ReloadCore(string selectId)
         {
             var result = _store.LoadAll();
             _formats = result.Formats;

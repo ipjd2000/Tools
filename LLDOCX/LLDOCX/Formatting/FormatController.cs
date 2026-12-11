@@ -20,6 +20,12 @@ namespace LLDOCX.Formatter
 
         public void Apply(string formatId)
         {
+            try { ApplyCore(formatId); }
+            catch (Exception ex) { ShowFailure(ex); }
+        }
+
+        void ApplyCore(string formatId)
+        {
             var format = FormatPaths.CreateStore().LoadAll().Formats
                 .FirstOrDefault(f => string.Equals(f.Id, formatId, StringComparison.OrdinalIgnoreCase));
             if (format == null)
@@ -79,6 +85,10 @@ namespace LLDOCX.Formatter
                 if (trackWas && !answers.TrackFormatting) doc.TrackRevisions = false;
                 _app.UndoRecord.StartCustomRecord("LL-Docx: Apply format");
                 recording = true;
+                // An empty record is not kept on the undo stack, which would make Undo(1) revert the user's own edit.
+                object zero = 0;
+                object markRange = doc.Range(ref zero, ref zero);
+                doc.Bookmarks.Add("LLDocxApplyStart", ref markRange).Delete();
                 started = true;
 
                 PageApplier.ApplyPage(doc, format.Page, summary);
@@ -94,6 +104,7 @@ namespace LLDOCX.Formatter
             {
                 if (!started)
                 {
+                    if (recording) { try { _app.UndoRecord.EndCustomRecord(); } catch (Exception) { } }
                     Show("Formatting failed: " + ex.Message + Environment.NewLine + Environment.NewLine + "Nothing was changed.",
                          MessageBoxIcon.Error);
                     return;
@@ -174,7 +185,13 @@ namespace LLDOCX.Formatter
 
         public void ManageFormats()
         {
-            using (var form = new ManageFormatsForm(FormatPaths.CreateStore())) form.ShowDialog();
+            try { using (var form = new ManageFormatsForm(FormatPaths.CreateStore())) form.ShowDialog(); }
+            catch (Exception ex) { ShowFailure(ex); }
+        }
+
+        static void ShowFailure(Exception ex)
+        {
+            Show("LL-Docx couldn't complete this: " + ex.Message, MessageBoxIcon.Error);
         }
 
         /// <summary>Null when the active document can be formatted; otherwise the reason it can't.</summary>
