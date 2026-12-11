@@ -181,6 +181,30 @@
     <Compile Include="CustomUserControl\SettingUserControl.Designer.cs">
       <DependentUpon>SettingUserControl.cs</DependentUpon>
     </Compile>
+    <Compile Include="Formatting\FormatPaths.cs" />
+    <Compile Include="Formatting\WordStyles.cs" />
+    <Compile Include="Formatting\DocumentReader.cs" />
+    <Compile Include="Formatting\StyleWriter.cs" />
+    <Compile Include="Formatting\CharacterPreserver.cs" />
+    <Compile Include="Formatting\FormatApplier.cs" />
+    <Compile Include="Formatting\FormatController.cs" />
+    <Compile Include="Formatting\PageApplier.cs" />
+    <Compile Include="Formatting\ApplyOptionsDialog.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Formatting\EditorControls.cs" />
+    <Compile Include="Formatting\BorderEditor.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Formatting\RoleSettingsPanel.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Formatting\FormatEditorForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Formatting\ManageFormatsForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Helpers\DocumentHeadingData.cs" />
     <Compile Include="Helpers\WordDocumentHelper.cs" />
     <Compile Include="LLDocxConstant.cs" />
@@ -241,6 +265,20 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Resources\LL-logo.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\LLDOCX.Formatting\LLDOCX.Formatting.csproj">
+      <Project>{1CC2B997-9A93-4255-8B32-91DE5CEA1180}</Project>
+      <Name>LLDOCX.Formatting</Name>
+    </ProjectReference>
+    <PackageReference Include="System.Text.Json">
+      <Version>10.0.16</Version>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="Formats\*.json">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>

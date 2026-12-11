@@ -171,7 +171,8 @@ namespace LLDOCX.Helpers
         private static void ValidatePageSize(Word.Document document)
         {
             var pageSetup = document.PageSetup;
-            if (pageSetup.PaperSize != Word.WdPaperSize.wdPaperA4)
+            var paper = LLDOCX.Formatting.PaperSizes.Identify(pageSetup.PageWidth, pageSetup.PageHeight);
+            if (paper != LLDOCX.Formatting.PaperSize.Letter && paper != LLDOCX.Formatting.PaperSize.A4)
             {
                 var dialog = MessageBox.Show("The page size of this document exceeds Letter or A4. Please correct the page size before proceeding. Do you want to set Page Size to A4?", LLDocxConstant.AppName, MessageBoxButtons.YesNo, MessageBoxIcon.Question);
                 if (dialog == DialogResult.Yes)
@@ -221,13 +222,25 @@ namespace LLDOCX.Helpers
         }
         private static void ValidateFont(Word.Document document, SettingOption option)
         {
-            Word.Font font = document.Content.Font;
-            font.Size = 12;
-            font.Color = Word.WdColor.wdColorBlack;
-            font.Name = option.DefaultFontName;
-            font.Color = Word.WdColor.wdColorBlack;
+            bool keepFonts = HasFormatterMarker(document) && MessageBox.Show(
+                "This document was formatted with LL-Docx. Keep its fonts?", LLDocxConstant.AppName,
+                MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button1) == DialogResult.Yes;
+            if (!keepFonts)
+            {
+                Word.Font font = document.Content.Font;
+                font.Size = 12;
+                font.Color = Word.WdColor.wdColorBlack;
+                font.Name = option.DefaultFontName;
+            }
             document.Content.HighlightColorIndex = Word.WdColorIndex.wdNoHighlight;
             ClearBackgroundColor(document);
+        }
+
+        private static bool HasFormatterMarker(Word.Document document)
+        {
+            foreach (Word.Variable variable in document.Variables)
+                if (variable.Name == LLDOCX.Formatter.FormatController.MarkerName) return true;
+            return false;
         }
         private static void ClearBackgroundColor(Word.Document document)
         {

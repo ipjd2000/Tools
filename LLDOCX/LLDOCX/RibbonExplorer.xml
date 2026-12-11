@@ -7,6 +7,9 @@
                label="LL-Docx">
           <button id="btnScan" label="Scan" size="large"  onAction="OnScanning" getImage="GetImages"/>
           <toggleButton  id="btnPanel" label="Settings" getPressed="GetPressed" getImage="GetImages" size="large" onAction="ShowSetting"/>
+          <dynamicMenu id="mnuFormat" label="Format Document" size="large" imageMso="FormatPainter"
+                       getContent="GetFormatMenuContent" getEnabled="GetFormatEnabled" invalidateContentOnDrop="true"
+                       screentip="Format Document" supertip="Apply an organization format or one of your own to this document."/>
         </group>
       </tab>
     </tabs>
