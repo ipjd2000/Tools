@@ -49,6 +49,8 @@ namespace LLDOCX.Formatter
         public void ShowBorder(BorderSettings b)
         {
             if (b == null) { _sides.SelectedIndex = 0; _color.Text = ""; UpdateEnabled(); return; }
+            if (!_sides.Items.Cast<Choice>().Any(c => Equals(c.Value, b.Sides)))
+                _sides.Items.Add(new Choice("Custom (" + b.Sides + ")", b.Sides));
             EditorControls.Select(_sides, b.Sides);
             EditorControls.Select(_line, b.Line);
             EditorControls.Select(_width, b.Width);

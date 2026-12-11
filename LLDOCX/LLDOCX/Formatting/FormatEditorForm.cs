@@ -270,6 +270,7 @@ namespace LLDOCX.Formatter
                 }
                 Store(_currentRole, edited);
             }
+            _errors.Clear();
             _currentRole = (FormatRole)((Choice)_roles.SelectedItem).Value;
             _rolePanel.ShowRole(Role(_currentRole));
         }
