@@ -18,6 +18,44 @@ namespace LLDOCX.Formatter
             public float SpaceBefore, SpaceAfter, LeftIndent, RightIndent, FirstLineIndent;
         }
 
+        /// <summary>Paragraph properties the role leaves as "Don't change", recorded before a style change and put back after.</summary>
+        sealed class KeptParagraphLook
+        {
+            Word.WdParagraphAlignment? _alignment; Word.WdLineSpacing? _rule; float? _lineSpacing;
+            float? _before, _after, _left, _right, _first; int? _keepWithNext;
+
+            public static KeptParagraphLook Record(Word.ParagraphFormat pf, RoleSettings r)
+            {
+                var k = new KeptParagraphLook();
+                if (r.Alignment == null && (int)pf.Alignment != Undefined) k._alignment = pf.Alignment;
+                if (r.LineSpacing == null)
+                {
+                    if ((int)pf.LineSpacingRule != Undefined) k._rule = pf.LineSpacingRule;
+                    if (pf.LineSpacing < Undefined) k._lineSpacing = pf.LineSpacing;
+                }
+                if (r.SpaceBefore == null && pf.SpaceBefore < Undefined) k._before = pf.SpaceBefore;
+                if (r.SpaceAfter == null && pf.SpaceAfter < Undefined) k._after = pf.SpaceAfter;
+                if (r.LeftIndent == null && pf.LeftIndent < Undefined) k._left = pf.LeftIndent;
+                if (r.RightIndent == null && pf.RightIndent < Undefined) k._right = pf.RightIndent;
+                if (r.FirstLineIndent == null && pf.FirstLineIndent < Undefined) k._first = pf.FirstLineIndent;
+                if (r.KeepWithNext == null && pf.KeepWithNext != Undefined) k._keepWithNext = pf.KeepWithNext;
+                return k;
+            }
+
+            public void PutBack(Word.ParagraphFormat pf)
+            {
+                if (_alignment != null) pf.Alignment = _alignment.Value;
+                if (_rule != null) pf.LineSpacingRule = _rule.Value; // before LineSpacing
+                if (_lineSpacing != null) pf.LineSpacing = _lineSpacing.Value;
+                if (_before != null) pf.SpaceBefore = _before.Value;
+                if (_after != null) pf.SpaceAfter = _after.Value;
+                if (_left != null) pf.LeftIndent = _left.Value;
+                if (_right != null) pf.RightIndent = _right.Value;
+                if (_first != null) pf.FirstLineIndent = _first.Value;
+                if (_keepWithNext != null) pf.KeepWithNext = _keepWithNext.Value;
+            }
+        }
+
         public static void ApplyText(Word.Document doc, DocumentFormat format, WordStyles styles,
             IList<ReadParagraph> paragraphs, IList<FormatRole?> roles, ApplySummary summary, Action<int, int> progress)
         {
@@ -62,8 +100,11 @@ namespace LLDOCX.Formatter
                 bool headingLike = role == FormatRole.Title || role == FormatRole.Heading1
                     || role == FormatRole.Heading2 || role == FormatRole.Heading3;
 
-                preserver.Capture(p.Range, wholeParagraphBoldItalicFollowsRole: headingLike);
+                preserver.Capture(p.Range, dropWholeBold: headingLike && settings.Bold != null,
+                    dropWholeItalic: headingLike && settings.Italic != null);
 
+                // Directly numbered paragraphs lose their numbering when the style is set, so only direct formatting is used.
+                bool directlyNumbered = read.Facts.ListString != null && !read.NumberingFromStyle;
                 if (read.NumberingFromStyle)
                 {
                     if (read.Style != null && numberingStylesDone.Add(read.Style.NameLocal))
@@ -72,17 +113,19 @@ namespace LLDOCX.Formatter
                         StyleWriter.WriteParagraph(read.Style.ParagraphFormat, settings);
                     }
                 }
-                else
+                else if (!directlyNumbered)
                 {
                     var target = TargetStyle(role.Value, read.Facts.Location, styles);
                     if (target != null && (read.Style == null || read.Style.NameLocal != target.NameLocal))
                     {
+                        var kept = KeptParagraphLook.Record(p.Format, settings);
                         object s = target;
                         p.set_Style(ref s);
+                        kept.PutBack(p.Format);
                     }
                 }
 
-                StyleWriter.WriteParagraph(p.Format, settings);
+                StyleWriter.WriteParagraph(p.Format, settings, skipIndents: directlyNumbered);
                 StyleWriter.WriteFont(p.Range.Font, settings, includeBoldItalic: headingLike);
                 preserver.Restore();
                 summary.Count(role);
@@ -92,16 +135,16 @@ namespace LLDOCX.Formatter
 
         static bool DocumentHasProtectedFonts(Word.Document doc)
         {
+            // If a search fails the answer is unknown, so assume protected fonts (the safe, slower path).
             try { if (CharacterPreserver.HasProtectedFont(doc.Content)) return true; }
-            catch (System.Runtime.InteropServices.COMException) { }
+            catch (System.Runtime.InteropServices.COMException) { return true; }
             foreach (var story in new[] { Word.WdStoryType.wdFootnotesStory, Word.WdStoryType.wdEndnotesStory })
             {
-                try
-                {
-                    var r = doc.StoryRanges[story];
-                    if (r != null && CharacterPreserver.HasProtectedFont(r)) return true;
-                }
-                catch (System.Runtime.InteropServices.COMException) { } // story does not exist
+                Word.Range r;
+                try { r = doc.StoryRanges[story]; }
+                catch (System.Runtime.InteropServices.COMException) { continue; } // story does not exist
+                try { if (r != null && CharacterPreserver.HasProtectedFont(r)) return true; }
+                catch (System.Runtime.InteropServices.COMException) { return true; }
             }
             return false;
         }

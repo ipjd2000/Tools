@@ -46,10 +46,10 @@ namespace LLDOCX.Formatter
         readonly List<KeyValuePair<Word.Range, Look>> _spans = new List<KeyValuePair<Word.Range, Look>>();
 
         /// <summary>
-        /// Records the kept character formatting in a paragraph. When wholeParagraphBoldItalicFollowsRole is true
-        /// (Title and Heading paragraphs), bold or italics covering the whole paragraph are not recorded.
+        /// Records the kept character formatting in a paragraph. When dropWholeBold or dropWholeItalic is true
+        /// (Title and Heading paragraphs whose role sets bold or italics), that attribute covering the whole paragraph are not recorded.
         /// </summary>
-        public void Capture(Word.Range paragraphRange, bool wholeParagraphBoldItalicFollowsRole)
+        public void Capture(Word.Range paragraphRange, bool dropWholeBold, bool dropWholeItalic)
         {
             _spans.Clear();
             var whole = Read(paragraphRange);
@@ -58,14 +58,14 @@ namespace LLDOCX.Formatter
             // Bold or italics covering a whole Title/Heading paragraph follow the role, so they are never recorded.
             // Only a uniform (-1) value is dropped; a mixed value is not.
             bool dropB = false, dropI = false;
-            if (wholeParagraphBoldItalicFollowsRole)
+            if (dropWholeBold || dropWholeItalic)
             {
                 // The paragraph mark may differ from the text, which would make the full range look mixed.
                 var textRange = paragraphRange.Duplicate;
                 while (textRange.End - textRange.Start > 1 && IsMark(textRange)) textRange.End = textRange.End - 1;
                 var textLook = Read(textRange);
-                dropB = textLook.Bold == WordTrue;
-                dropI = textLook.Italic == WordTrue;
+                dropB = dropWholeBold && textLook.Bold == WordTrue;
+                dropI = dropWholeItalic && textLook.Italic == WordTrue;
             }
             _dropBold = dropB;
             _dropItalic = dropI;

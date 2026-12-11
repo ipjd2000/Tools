@@ -30,7 +30,7 @@ namespace LLDOCX.Formatter
             if (r.Italic != null) font.Italic = r.Italic.Value ? WordTrue : WordFalse;
         }
 
-        public static void WriteParagraph(Word.ParagraphFormat pf, RoleSettings r)
+        public static void WriteParagraph(Word.ParagraphFormat pf, RoleSettings r, bool skipIndents = false)
         {
             if (r.Alignment != null) pf.Alignment = ToWord(r.Alignment.Value);
             if (r.LineSpacing != null)
@@ -56,9 +56,9 @@ namespace LLDOCX.Formatter
             }
             if (r.SpaceBefore != null) pf.SpaceBefore = (float)r.SpaceBefore.Value;
             if (r.SpaceAfter != null) pf.SpaceAfter = (float)r.SpaceAfter.Value;
-            if (r.LeftIndent != null) pf.LeftIndent = (float)r.LeftIndent.Value;
+            if (!skipIndents && r.LeftIndent != null) pf.LeftIndent = (float)r.LeftIndent.Value;
             if (r.RightIndent != null) pf.RightIndent = (float)r.RightIndent.Value;
-            if (r.FirstLineIndent != null) pf.FirstLineIndent = (float)r.FirstLineIndent.Value;
+            if (!skipIndents && r.FirstLineIndent != null) pf.FirstLineIndent = (float)r.FirstLineIndent.Value;
             if (r.KeepWithNext != null) pf.KeepWithNext = r.KeepWithNext.Value ? WordTrue : WordFalse;
             if (r.Border != null) WriteBorders(pf.Borders, r.Border);
         }
